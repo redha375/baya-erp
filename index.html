@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b5fa5">
+<title>BAYA ERP — مؤسسة باية</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--blue:#0b5fa5;--green:#178a5b;--ink:#17324a;--mut:#5c7285;--bg:#f2f6f9;--card:#fff;--line:#dbe7ef;--warn:#b45309}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,var(--blue),var(--green));color:#fff;padding:14px 16px 10px}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 8px;opacity:.92;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,.btn{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-size:15px;cursor:pointer}
+button.ghost{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.5)}
+button.green{background:var(--green)}button.light{background:#e8f1f7;color:var(--blue)}
+button.danger{background:#b91c1c}button:disabled{opacity:.5}
+nav{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav button{background:#eef4f8;color:var(--ink);white-space:nowrap}nav button.on{background:var(--blue);color:#fff}
+main{padding:12px;max-width:900px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{text-align:center}.stat b{display:block;font-size:26px;color:var(--blue)}.stat span{color:var(--mut);font-size:13px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:15px;margin:4px 0 8px;background:#fff;color:var(--ink)}
+label{font-size:13px;color:var(--mut)}form .row button{flex:1}
+.item{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.badge{display:inline-block;background:#e8f6ee;color:var(--green);border-radius:999px;padding:2px 9px;font-size:12px;margin:2px}
+.badge.warn{background:#fdf0e3;color:var(--warn)}.badge.blue{background:#e8f1f7;color:var(--blue)}
+.mut{color:var(--mut);font-size:13px}.small{font-size:13px}
+.notice{background:#fff7e8;border:1px solid #f3ddb0;color:#7c5410;border-radius:12px;padding:10px;margin:10px 0;font-size:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+<div class="row" style="justify-content:space-between">
+<div><h1 id="appTitle">باية ERP</h1><p id="appSub">مؤسسة باية للنظافة والتطهير — بيانات محلية على هذا الهاتف فقط</p></div>
+<button class="ghost" id="langBtn" type="button">Français</button>
+</div>
+<div class="row"><button class="ghost" id="installBtn" type="button" hidden>تثبيت التطبيق</button></div>
+</header>
+<nav id="tabs"></nav>
+<main>
+<div class="notice" id="localNotice"></div>
+<section id="view-dash"></section>
+<section id="view-services" hidden></section>
+<section id="view-clients" hidden></section>
+<section id="view-interventions" hidden></section>
+<section id="view-backup" hidden></section>
+</main>
+<script>
+var SEED=[
+["NET-01","NET","Nettoyage de bureaux","تنظيف المكاتب","Nettoyage des espaces de bureaux","تنظيف فضاءات المكاتب","M2","m²",0,0],
+["NET-02","NET","Nettoyage des sols","تنظيف الأرضيات","Lavage et entretien des sols","غسل وصيانة الأرضيات","M2","m²",0,0],
+["NET-03","NET","Nettoyage après travaux","تنظيف ما بعد الأشغال","Remise en état après chantier","تنظيف بعد انتهاء الأشغال","M2","m²",0,0],
+["VIT-01","VIT","Nettoyage des vitres","تنظيف الزجاج","Nettoyage des surfaces vitrées","تنظيف الأسطح الزجاجية","M2","m²",0,0],
+["VIT-02","VIT","Nettoyage de façades vitrées","تنظيف الواجهات الزجاجية","Nettoyage de façades vitrées","تنظيف الواجهات الزجاجية","M2","m²",0,0],
+["DES-01","DES","Désinfection des locaux","تطهير المحلات","Désinfection des locaux","تطهير المحلات","M2","m²",0,0],
+["3D-01","3D","Dératisation","مكافحة القوارض","Traitement contre les rongeurs","معالجة ومكافحة القوارض","FORF","forfait",0,1],
+["3D-02","3D","Désinsectisation","مكافحة الحشرات","Traitement contre les insectes","معالجة ومكافحة الحشرات","M2","m²",0,1],
+["3D-03","3D","Désinfection spécialisée","التطهير المتخصص","Désinfection spécialisée","التطهير المتخصص","M2","m²",0,1],
+["IND-01","IND","Nettoyage industriel","النظافة الصناعية","Nettoyage de sites industriels","تنظيف المواقع الصناعية","H","h",0,0],
+["MAG-01","MAG","Aménagement de locaux commerciaux","تهيئة المحلات","Aménagement et réaménagement de locaux commerciaux, rangement et organisation, après étude du cas et du lieu","تهيئة المحلات وإعادة تهيئتها وترتيبها وتنظيمها، بعد دراسة الحالة والمكان","FORF","forfait",0,0]
+];
+var T={
+ar:{dash:"لوحة القيادة",serv:"الخدمات",cli:"الزبائن",inter:"التدخلات",back:"النسخ الاحتياطي",local:"هذه النسخة تحفظ بياناتها محليًا على هذا الجهاز فقط. لا توجد مزامنة Supabase مفعّلة، وحذف التطبيق أو مسح بياناته يمسح السجلات — صدّر نسخة احتياطية بانتظام.",services:"خدمات نشطة",clients:"زبائن",planned:"تدخلات مخططة",done:"منجزة",amounts:"مبالغ التدخلات (دج)",deposits:"تسبيقات (دج)",addService:"إضافة خدمة",code:"الرمز",name:"الاسم",unit:"الوحدة",price:"السعر الافتراضي (دج)",per:"/ للوحدة",tbd:"يحدد لاحقا",licensed:"يتطلب مختصًا مرخصًا",desc:"الوصف",archive:"أرشفة",addClient:"إضافة زبون",fullName:"الاسم الكامل",phone:"الهاتف (اختياري)",type:"النوع",individual:"فرد",company:"شركة",wilaya:"الولاية",commune:"البلدية",address:"العنوان",notes:"ملاحظات",addInter:"إضافة تدخل",client:"الزبون",service:"الخدمة",date:"التاريخ",mode:"زمن التنفيذ",hours:"عدد ساعات",contract:"عقد عمل محدد المدة",duration:"المدة / عدد الساعات",amount:"المبلغ المتفق (دج)",deposit:"التسبيق (دج)",status:"الحالة",st_planned:"مخطط",st_done:"منجز",st_cancelled:"ملغي",save:"حفظ",export:"تصدير نسخة احتياطية JSON",import:"استيراد نسخة احتياطية",imported:"تم الاستيراد بنجاح",emptyCli:"لا يوجد زبون بعد — أضف أول زبون.",emptyInt:"لا يوجد تدخل بعد.",emptySrv:"لا توجد خدمات.",members:"الأعضاء والمناصب تُضاف لاحقًا من طرف المالك — هذه النسخة لا تحتوي أي عضو مُسجّل.",saved:"تم الحفظ محليًا",confirmArc:"أرشفة هذا السجل؟",install:"تثبيت التطبيق",sub:"مؤسسة باية للنظافة والتطهير — بيانات محلية على هذا الهاتف فقط",title:"باية ERP"},
+fr:{dash:"Tableau de bord",serv:"Services",cli:"Clients",inter:"Interventions",back:"Sauvegarde",local:"Cette version enregistre les données localement sur cet appareil uniquement. Aucune synchronisation Supabase n'est active ; désinstaller ou effacer les données supprime les enregistrements — exportez une sauvegarde régulièrement.",services:"Services actifs",clients:"Clients",planned:"Interventions planifiées",done:"Terminées",amounts:"Montants interventions (DA)",deposits:"Avances (DA)",addService:"Ajouter un service",code:"Code",name:"Nom",unit:"Unité",price:"Prix par défaut (DA)",per:"/ unité",tbd:"À définir",licensed:"Opérateur agréé requis",desc:"Description",archive:"Archiver",addClient:"Ajouter un client",fullName:"Nom complet",phone:"Téléphone (optionnel)",type:"Type",individual:"Particulier",company:"Entreprise",wilaya:"Wilaya",commune:"Commune",address:"Adresse",notes:"Notes",addInter:"Ajouter une intervention",client:"Client",service:"Service",date:"Date",mode:"Durée d'exécution",hours:"Nombre d'heures",contract:"Contrat de travail à durée déterminée",duration:"Durée / heures",amount:"Montant convenu (DA)",deposit:"Avance (DA)",status:"Statut",st_planned:"Planifiée",st_done:"Terminée",st_cancelled:"Annulée",save:"Enregistrer",export:"Exporter la sauvegarde JSON",import:"Importer une sauvegarde",imported:"Import réussi",emptyCli:"Aucun client pour l'instant — ajoutez le premier client.",emptyInt:"Aucune intervention pour l'instant.",emptySrv:"Aucun service.",members:"Les membres et postes seront ajoutés plus tard par le propriétaire — cette version ne contient aucun membre enregistré.",saved:"Enregistré localement",confirmArc:"Archiver cet enregistrement ?",install:"Installer l'application",sub:"Baya — Nettoyage et désinfection — données locales sur ce téléphone uniquement",title:"BAYA ERP"}
+};
+var KEY="baya-erp-field-v1";
+var state={lang:"ar",tab:"dash",services:[],clients:[],interventions:[]};
+function t(k){return T[state.lang][k]||k}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function seed(){state.services=SEED.map(function(s){return{id:"seed-"+s[0].toLowerCase(),code:s[0],cat:s[1],fr:s[2],ar:s[3],dfr:s[4],dar:s[5],unit:s[6],usym:s[7],price:s[8],lic:!!s[9],status:"active"}})}
+function load(){try{var r=localStorage.getItem(KEY);if(r){var d=JSON.parse(r);if(d&&d.services){state=d;return}}}catch(e){}seed();save()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fmt(n){return Number(n||0).toLocaleString("fr-FR")}
+function act(a){return a.filter(function(x){return x.status!=="archived"})}
+function svcName(s){return state.lang==="ar"?s.ar:s.fr}
+function svcDesc(s){return state.lang==="ar"?s.dar:s.dfr}
+function renderTabs(){var b=document.getElementById("tabs");b.innerHTML="";[["dash",t("dash")],["services",t("serv")],["clients",t("cli")],["interventions",t("inter")],["backup",t("back")]].forEach(function(x){var btn=document.createElement("button");btn.textContent=x[1];if(state.tab===x[0])btn.className="on";btn.onclick=function(){state.tab=x[0];save();render()};b.appendChild(btn)})}
+function renderDash(){var sv=act(state.services),cl=act(state.clients),it=act(state.interventions);
+var planned=it.filter(function(x){return x.status==="planned"}).length,done=it.filter(function(x){return x.status==="done"}).length;
+var amt=it.filter(function(x){return x.status!=="cancelled"}).reduce(function(a,x){return a+Number(x.amount||0)},0);
+var dep=it.reduce(function(a,x){return a+Number(x.deposit||0)},0);
+function st(v,l){return '<div class="card stat"><b>'+v+'</b><span>'+esc(l)+'</span></div>'}
+document.getElementById("view-dash").innerHTML='<div class="grid">'+st(sv.length,t("services"))+st(cl.length,t("clients"))+st(planned,t("planned"))+st(done,t("done"))+st(fmt(amt),t("amounts"))+st(fmt(dep),t("deposits"))+'</div><div class="card small">'+esc(t("members"))+'</div>'}
+function renderServices(){var h='<div class="card"><h3>'+esc(t("addService"))+'</h3><form id="fServ"><label>'+esc(t("code"))+'</label><input name="code" required placeholder="XXX-01"><label>'+esc(t("name"))+' (AR)</label><input name="ar" required><label>'+esc(t("name"))+' (FR)</label><input name="fr" required><label>'+esc(t("desc"))+'</label><input name="d"><label>'+esc(t("unit"))+'</label><select name="unit"><option>M2</option><option>FORF</option><option>H</option><option>U</option></select><label>'+esc(t("price"))+'</label><input name="price" type="number" min="0" value="0"><label><input type="checkbox" name="lic" style="width:auto"> '+esc(t("licensed"))+'</label><div class="row"><button type="submit">'+esc(t("save"))+'</button></div></form></div>';
+var list=act(state.services);
+h+=list.length?list.map(function(s){return '<div class="card"><div class="item"><div><span class="badge blue">'+esc(s.code)+'</span><b>'+esc(svcName(s))+'</b><div class="mut">'+esc(svcDesc(s))+'</div><div class="small">'+esc(s.unit===""?"":s.unit)+' · '+(Number(s.price)>0?fmt(s.price)+" DA "+esc(t("per")):esc(t("tbd")))+(s.lic?' <span class="badge warn">'+esc(t("licensed"))+'</span>':"")+'</div></div><button class="light" data-arc-svc="'+s.id+'">'+esc(t("archive"))+'</button></div></div>'}).join(""):'<div class="card mut">'+esc(t("emptySrv"))+'</div>';
+document.getElementById("view-services").innerHTML=h;
+document.getElementById("fServ").onsubmit=function(e){e.preventDefault();var f=e.target;state.services.unshift({id:uid(),code:f.code.value.trim().toUpperCase(),cat:f.code.value.trim().split("-")[0],ar:f.ar.value.trim(),fr:f.fr.value.trim(),dar:f.d.value.trim(),dfr:f.d.value.trim(),unit:f.unit.value,usym:f.unit.value,price:Number(f.price.value||0),lic:f.lic.checked,status:"active"});save();render();toast(t("saved"))};
+bindArc("data-arc-svc",state.services)}
+function renderClients(){var h='<div class="card"><h3>'+esc(t("addClient"))+'</h3><form id="fCli"><label>'+esc(t("fullName"))+'</label><input name="name" required><label>'+esc(t("phone"))+'</label><input name="phone" type="tel"><label>'+esc(t("type"))+'</label><select name="type"><option value="individual">'+esc(t("individual"))+'</option><option value="company">'+esc(t("company"))+'</option></select><label>'+esc(t("wilaya"))+'</label><input name="wilaya" placeholder="المدية / Médéa"><label>'+esc(t("commune"))+'</label><input name="commune"><label>'+esc(t("address"))+'</label><input name="address"><label>'+esc(t("notes"))+'</label><textarea name="notes" rows="2"></textarea><div class="row"><button type="submit">'+esc(t("save"))+'</button></div></form></div>';
+var list=act(state.clients);
+h+=list.length?list.map(function(c){return '<div class="card"><div class="item"><div><b>'+esc(c.name)+'</b> <span class="badge">'+esc(c.type==="company"?t("company"):t("individual"))+'</span><div class="mut">'+esc([c.wilaya,c.commune,c.address].filter(Boolean).join(" · "))+'</div><div class="small">'+esc(c.phone||"")+(c.notes?' — '+esc(c.notes):"")+'</div></div><button class="light" data-arc-cli="'+c.id+'">'+esc(t("archive"))+'</button></div></div>'}).join(""):'<div class="card mut">'+esc(t("emptyCli"))+'</div>';
+document.getElementById("view-clients").innerHTML=h;
+document.getElementById("fCli").onsubmit=function(e){e.preventDefault();var f=e.target;state.clients.unshift({id:uid(),name:f.name.value.trim(),phone:f.phone.value.trim(),type:f.type.value,wilaya:f.wilaya.value.trim(),commune:f.commune.value.trim(),address:f.address.value.trim(),notes:f.notes.value.trim(),status:"active"});save();render();toast(t("saved"))};
+bindArc("data-arc-cli",state.clients)}
+function renderInterventions(){var cls=act(state.clients),svs=act(state.services);
+var h='<div class="card"><h3>'+esc(t("addInter"))+'</h3><form id="fInt"><label>'+esc(t("client"))+'</label><select name="clientId" id="intClient"></select><label>'+esc(t("service"))+'</label><select name="serviceId" id="intService"></select><label>'+esc(t("date"))+'</label><input name="date" type="date"><label>'+esc(t("mode"))+'</label><select name="mode"><option value="hours">'+esc(t("hours"))+'</option><option value="contract">'+esc(t("contract"))+'</option></select><label>'+esc(t("duration"))+'</label><input name="duration" placeholder="6h / 3 أشهر…"><label>'+esc(t("amount"))+'</label><input name="amount" type="number" min="0" value="0"><label>'+esc(t("deposit"))+'</label><input name="deposit" type="number" min="0" value="0"><label>'+esc(t("status"))+'</label><select name="status"><option value="planned">'+esc(t("st_planned"))+'</option><option value="done">'+esc(t("st_done"))+'</option><option value="cancelled">'+esc(t("st_cancelled"))+'</option></select><label>'+esc(t("notes"))+'</label><textarea name="notes" rows="2"></textarea><div class="row"><button type="submit">'+esc(t("save"))+'</button></div></form></div>';
+var list=act(state.interventions);
+h+=list.length?list.map(function(x){var c=state.clients.find(function(y){return y.id===x.clientId});var s=state.services.find(function(y){return y.id===x.serviceId});
+return '<div class="card"><div class="item"><div><b>'+esc(x.clientName||(c?c.name:"—"))+'</b> — '+esc(x.serviceName||(s?svcName(s):"—"))+'<div class="mut">'+esc(x.date||"")+' · '+esc(x.mode==="contract"?t("contract"):t("hours"))+(x.duration?' · '+esc(x.duration):"")+'</div><div class="small">'+fmt(x.amount)+' DA · '+esc(t("deposit"))+': '+fmt(x.deposit)+' DA'+(x.notes?' — '+esc(x.notes):"")+'</div></div><div><span class="badge '+(x.status==="done"?"":x.status==="cancelled"?"warn":"blue")+'">'+esc(t("st_"+x.status))+'</span><br><button class="light" data-arc-int="'+x.id+'">'+esc(t("archive"))+'</button></div></div></div>'}).join(""):'<div class="card mut">'+esc(t("emptyInt"))+'</div>';
+document.getElementById("view-interventions").innerHTML=h;
+var cs=document.getElementById("intClient");cs.innerHTML=cls.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>'}).join("")||'<option value="">—</option>';
+var ss=document.getElementById("intService");ss.innerHTML=svs.map(function(s){return '<option value="'+s.id+'">'+esc(s.code+" · "+svcName(s))+'</option>'}).join("");
+document.getElementById("fInt").onsubmit=function(e){e.preventDefault();var f=e.target;var c=state.clients.find(function(y){return y.id===f.clientId.value});var s=state.services.find(function(y){return y.id===f.serviceId.value});
+state.interventions.unshift({id:uid(),clientId:f.clientId.value,clientName:c?c.name:"",serviceId:f.serviceId.value,serviceName:s?svcName(s):"",date:f.date.value,mode:f.mode.value,duration:f.duration.value.trim(),amount:Number(f.amount.value||0),deposit:Number(f.deposit.value||0),status:f.status.value,notes:f.notes.value.trim(),createdAt:new Date().toISOString()});save();render();toast(t("saved"))};
+bindArc("data-arc-int",state.interventions)}
+function bindArc(attr,arr){document.querySelectorAll("["+attr+"]").forEach(function(b){b.onclick=function(){if(!confirm(t("confirmArc")))return;var r=arr.find(function(x){return x.id===b.getAttribute(attr)});if(r)r.status="archived";save();render()}})}
+function renderBackup(){var h='<div class="card"><h3>'+esc(t("back"))+'</h3><p class="small mut">'+esc(t("local"))+'</p><div class="row"><button id="expBtn" type="button">'+esc(t("export"))+'</button><label class="btn light" style="cursor:pointer">'+esc(t("import"))+'<input id="impFile" type="file" accept="application/json,.json" hidden></label></div><p class="mut">'+esc(t("members"))+'</p></div>';
+document.getElementById("view-backup").innerHTML=h;
+document.getElementById("expBtn").onclick=function(){var txt=JSON.stringify(state,null,2);
+if(window.BayaAndroid&&BayaAndroid.exportRecords){BayaAndroid.exportRecords(txt);return}
+var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"application/json"}));a.download="baya-erp-backup.json";a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)};
+document.getElementById("impFile").onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(String(r.result));if(d&&d.services&&d.clients&&d.interventions){state=d;save();render();toast(t("imported"))}else alert("JSON invalid")}catch(err){alert("JSON invalid")}};r.readAsText(f)}}
+function toast(m){var d=document.createElement("div");d.className="notice";d.textContent=m;document.querySelector("main").prepend(d);setTimeout(function(){d.remove()},2500)}
+function render(){document.documentElement.lang=state.lang;document.documentElement.dir=state.lang==="ar"?"rtl":"ltr";
+document.title=t("title");document.getElementById("appTitle").textContent=t("title");document.getElementById("appSub").textContent=t("sub");
+document.getElementById("langBtn").textContent=state.lang==="ar"?"Français":"العربية";
+document.getElementById("localNotice").textContent=t("local");
+var ib=document.getElementById("installBtn");ib.textContent=t("install");
+["dash","services","clients","interventions","backup"].forEach(function(v){document.getElementById("view-"+v).hidden=state.tab!==v});
+renderTabs();renderDash();renderServices();renderClients();renderInterventions();renderBackup()}
+document.getElementById("langBtn").onclick=function(){state.lang=state.lang==="ar"?"fr":"ar";save();render()};
+var deferredPrompt=null;
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferredPrompt=e;document.getElementById("installBtn").hidden=false});
+document.getElementById("installBtn").onclick=function(){if(!deferredPrompt)return;deferredPrompt.prompt();deferredPrompt.userChoice.then(function(){deferredPrompt=null;document.getElementById("installBtn").hidden=true})};
+load();render();
+if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){navigator.serviceWorker.register("sw.js").catch(function(){})}
+</script>
+</body>
+</html>
